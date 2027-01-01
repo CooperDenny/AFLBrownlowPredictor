@@ -585,7 +585,7 @@ vote_tally <- vote_tally %>%
 datatable(vote_tally, options = list(scrollX = TRUE))
 ```
 
-This was the model's best season yet. It had Nick Daicos winning on 50 votes, and he won with 47, the most ever polled. Bailey Smith and Marcus Bontempelli, predicted equal third and second, finished second and third. The biggest miss was Clayton Oliver, predicted 11 votes but given 23. Zak Butters (17 predicted, 26 actual) was also underrated, while Max Holmes (19 predicted, 10 actual) was overrated.
+This was the model's best season yet. It had Nick Daicos winning on 50 votes, and he won with 47, the most under the current voting system. Bailey Smith and Marcus Bontempelli, predicted equal third and second, finished second and third. The biggest miss was Clayton Oliver, predicted 11 votes but given 23. Zak Butters (17 predicted, 26 actual) was also underrated, while Max Holmes (19 predicted, 10 actual) was overrated.
 
 In terms of error metrics for the vote counts, the Mean Absolute Error (MAE) is `r round(mean(abs(vote_tally$Predicted.Votes - vote_tally$Actual.Votes)),3)`, and the Root Mean Square Error (RMSE) is `r round(sqrt(mean((vote_tally$Predicted.Votes - vote_tally$Actual.Votes)^2)),3)`. On average, then, a player's predicted tally was `r round(mean(abs(vote_tally$Predicted.Votes - vote_tally$Actual.Votes)),3)` votes away from their real one.
 
