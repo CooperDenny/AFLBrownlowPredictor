@@ -12,7 +12,7 @@ knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
 
 In this document, I constructed an ordinal logistic regression model to predict the 2024 AFL Brownlow Medal votes. To do so, I used a dataset I compiled from various trusted sources, including the fitzRoy R package, afl.com.au, AFL Tables, and the AFL Coaches Association. All of that raw data is fetched and processed by [AFLPlayerStats](https://github.com/CooperDenny/AFLPlayerStats), a separate repository I maintain that handles pulling player stats, results and coaches votes so this document can focus purely on modelling. I took the time to prepare and clean the data, transforming it to lay a solid foundation for building a robust predictive model.
 
-The model I developed this year is similar to my efforts in 2023, but with the addition of a `Position` variable. This variable states the player's primary position according to the AFL website. I added this in as I found that some non-midfielders - particularly ruckman such as Rowan Marshall, Max Gawn and Tim English - had very inflated predicted votes compared to what they actually polled last year. As the Brownlow Medal is considered a midfielder award (for good reason), I needed to incorporate the playing position of players in some capacity.
+The model I developed this year is similar to my efforts in 2023, but with the addition of a `Position` variable. This variable states the player's primary position according to the AFL website. I added this in as I found that some non-midfielders - particularly ruckmen such as Rowan Marshall, Max Gawn and Tim English - had very inflated predicted votes compared to what they actually polled last year. As the Brownlow Medal is considered a midfielder award (for good reason), I needed to incorporate the playing position of players in some capacity.
 
 For my 2024 Brownlow prediction modelling, I trained the model on home-and-away season data from 2015-2023, with the goal to forecast how many Brownlow votes a player might receive based on their performance metrics.
 
@@ -355,7 +355,7 @@ Defensive metrics are equally important. Tackles (inside and outside the 50-metr
 
 Team performance metrics play a crucial role as well. The model indicates that winning a match and the nature of losses significantly influence vote counts, with losses having a notably negative impact. Team scoring and opponent scoring further illustrate how overall game outcomes affect individual recognition.
 
-As I assumed, the model also takes into a player's primary position, with midfielders more likely to receive votes than those playing in other positions, such as rucks and medium defenders.
+As I assumed, the model also takes into account a player's primary position, with midfielders more likely to receive votes than those playing in other positions, such as rucks and medium defenders.
 
 But most eye-opening, is that coaches votes have a significant relationship to vote-getting on Brownlow Medal night, with all combinations of coaches votes (from 1 to 10) being significant variables in the model.
 
@@ -432,7 +432,7 @@ expected_votes <- brownlow_test_predictions %>%
 datatable(expected_votes, options = list(scrollX = TRUE, pageLength = 10))
 ```
 
-So, according to the model, Nick Daicos' round 24 performance against Melbourne was consider the best game according to `Expected.Votes`, followed by a number of notable individual performances from other superstars of the competition. 
+So, according to the model, Nick Daicos' round 24 performance against Melbourne was considered the best game according to `Expected.Votes`, followed by a number of notable individual performances from other superstars of the competition. 
 
 However, with the way the Brownlow Medal works, we can only give out a single 3 vote, a single 2 vote, and a single 1 vote each game. But by using the `Expected.Votes`, we can assign the 3, 2 and 1 based on the top three players `Expected.Votes`.
 

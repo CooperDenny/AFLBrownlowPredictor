@@ -355,7 +355,7 @@ Defensive metrics are equally important. Tackles (inside and outside the 50-metr
 
 Team performance metrics play a crucial role as well. The model indicates that winning a match and the nature of losses significantly influence vote counts, with losses having a notably negative impact. Team scoring and opponent scoring further illustrate how overall game outcomes affect individual recognition.
 
-As I assumed, the model also takes into a player's primary position, with midfielders more likely to receive votes than those playing in other positions, such as rucks and medium defenders.
+As I assumed, the model also takes into account a player's primary position, with midfielders more likely to receive votes than those playing in other positions, such as rucks and medium defenders.
 
 But most eye-opening, is that coaches votes have a significant relationship to vote-getting on Brownlow Medal night, with all combinations of coaches votes (from 1 to 10) being significant variables in the model.
 
