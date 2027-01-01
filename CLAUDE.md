@@ -19,7 +19,8 @@ AFLBrownlowPredictor/
 │   ├── AFL.Brownlow.Prediction.Model.2024.html  # Knitted HTML output
 │   └── brownlow_data_2024.csv                   # Input data (2015–2024)
 ├── 2025/                                        # Same layout; brownlow_data_2025.csv
-├── 2026/                                        # Same layout, plus AFL.Brownlow.Predicted.Votes.2026.html (live board)
+├── 2026/                                        # Same layout, plus AFL.Brownlow.Predicted.Votes.2026.html (predicted and actual votes board)
+├── analysis/                                    # Model vs coaches' votes, and medal win chances, 2018–2026 (writes results.json)
 ├── setup_renv.R    # Run once to initialise renv and generate renv.lock (not yet run: no renv.lock committed)
 └── .Rprofile       # renv activation line is commented out until renv.lock exists
 ```
@@ -53,7 +54,9 @@ Run `Rscript setup_renv.R` once to install all packages and generate `renv.lock`
 | 2023 | 2.165 | 56.52% (117/207) | ✗ Lachie Neale (predicted 3rd) |
 | 2024 | 2.008 | 55.56% (115/207) | ✓ Patrick Cripps |
 | 2025 | 2.228 | 58.54% (120/205) | ✗ Matt Rowell (predicted 6th); top pick Nick Daicos finished 2nd |
-| 2026 | — | — | Predicted pre-count; evaluation against actual votes not yet added |
+| 2026 | 1.785 | 71.50% (148/207) | ✓ Nick Daicos (predicted 50, polled a record 47) |
+
+From 2026 umpires are shown player statistics before voting, which makes votes easier to predict from statistics. Don't compare 2026 with earlier seasons without saying so.
 
 ## Adding a new year
 
