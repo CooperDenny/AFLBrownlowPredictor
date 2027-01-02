@@ -11,17 +11,25 @@ Data is compiled from the `fitzRoy` R package, afl.com.au, AFL Tables, and the A
 | [2023](2023/) | 2.165 | 56.52% (117/207) | ✗ Lachie Neale (predicted 3rd) | Top 2 correctly ranked |
 | [2024](2024/) | 2.008 | 55.56% (115/207) | ✓ Patrick Cripps (predicted record-breaking tally) | Top 2 correctly ranked; correctly predicted Cripps breaking all-time vote record |
 | [2025](2025/) | 2.228 | 58.54% (120/205) | ✗ Matt Rowell (predicted 6th, 25 votes) | Top pick Nick Daicos finished 2nd; correlation 0.885 |
-| [2026](2026/) | — | — | — | Predictions published before the count; evaluation against the actual votes not yet added |
+| [2026](2026/) | 1.785 | 71.50% (148/207) | ✓ Nick Daicos (predicted 50, polled a record 47) | Predictions published before the count; correlation 0.944 |
 
 MAE is calculated on the subset of players who predicted to poll votes and/or actually polled votes, excluding players who were correctly predicted to poll 0 (to avoid inflating accuracy).
 
 ## Model Improvements Over Time
 
-**2023 → 2024:** Added a `Position` variable sourced from the AFL website. This addressed a systematic bias in 2023 where ruckmen (Rowan Marshall, Max Gawn, Tim English) had significantly inflated predicted votes — the Brownlow is predominantly a midfielder award, and the model needed to account for positional context.
+**2023 → 2024:** Added a `Position` variable sourced from the AFL website. This was aimed at a systematic bias in 2023 where ruckmen (Rowan Marshall, Max Gawn, Tim English) had significantly inflated predicted votes — the Brownlow is predominantly a midfielder award, and the model needed to account for positional context. It lowers the leading ruckmen slightly, but the 2024 results are almost the same without it.
 
 **2024 → 2025:** Same modelling approach, trained on an additional season of data. The model's top pick (Nick Daicos) finished 2nd; it underrated Matt Rowell's actual winning tally, predicting him 6th.
 
-**2025 → 2026:** Same approach, trained on 2015–2025. 2026 also adds a live board (`AFL.Brownlow.Predicted.Votes.2026.html`): a standalone page with the predicted leaderboard, team totals, match-by-match votes and past results.
+**2025 → 2026:** Same approach, trained on 2015–2025. 2026 also adds a board (`AFL.Brownlow.Predicted.Votes.2026.html`): a standalone page with the predicted and actual leaderboard, team totals, match-by-match votes and past results.
+
+2026 was the model's best season, but the voting changed too: for the first time, [umpires were given player statistics before voting](https://www.afl.com.au/news/1469148/umpires-to-be-given-statistics-in-16-categories-before-casting-brownlow-medal-votes). The player with the most rating points got the 3 votes in 41% of games, up from 24–33% in 2018–2025.
+
+## Is it better than the coaches' votes?
+
+Yes. The simplest rival gives 3-2-1 to the three players with the most coaches' votes. Over 1,762 games from 2018 to 2026, each season predicted from earlier ones only, the model found the 3-vote player in 62.0% and the coaches' votes in 54.9%. The model was ahead in all nine seasons.
+
+[`analysis/baseline_and_win_chances.R`](analysis/baseline_and_win_chances.R) runs that comparison. It also simulates each season 20,000 times to turn the predictions into medal chances: Daicos had a 78% chance in 2026, Cripps 30% in 2024 and Rowell 8% in 2025.
 
 ## Approach
 
@@ -50,9 +58,10 @@ AFLBrownlowPredictor/
 │   └── brownlow_data_2025.csv                   # Input data
 ├── 2026/
 │   ├── AFL.Brownlow.Prediction.Model.2026.Rmd   # Analysis and model code
-│   ├── AFL.Brownlow.Prediction.Model.2026.html  # Knitted output (pre-count)
-│   ├── AFL.Brownlow.Predicted.Votes.2026.html   # Live board: leaderboard, team totals, match by match
+│   ├── AFL.Brownlow.Prediction.Model.2026.html  # Knitted output
+│   ├── AFL.Brownlow.Predicted.Votes.2026.html   # Board: predicted and actual votes, by player, team and match
 │   └── brownlow_data_2026.csv                   # Input data
+├── analysis/                                    # Model vs coaches' votes, and medal win chances
 ├── setup_renv.R                                 # One-time environment setup
 ├── .Rprofile                                    # Activates renv on project open
 └── README.md

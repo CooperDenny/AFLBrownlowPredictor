@@ -16,7 +16,7 @@ This is now the fourth year I've run this model, and the underlying approach has
 
 For my 2026 Brownlow prediction modelling, I trained the model on home-and-away season data from 2015-2025, with the goal to forecast how many Brownlow votes a player might receive based on their performance metrics.
 
-Once the model was trained, I shifted to the testing phase, where I applied it to player data from the 2026 season to generate game-by-game vote predictions. Unlike my 2023, 2024 and 2025 write-ups, this document doesn't compare those predictions against the official Brownlow votes - the 2026 count hasn't happened yet, as it's held after the home-and-away season concludes. Instead, this is purely a look at who the model expects to poll well, which I'll revisit once the umpires' votes are officially announced.
+Once the model was trained, I shifted to the testing phase, where I applied it to player data from the 2026 season and compared its game-by-game votes with the ones the umpires gave. The predictions were made in August 2026, before the count in September, and neither the model nor its training data has changed since, so this is a genuine test rather than a forecast made with the answers in hand.
 
 Let’s dive in!
 
@@ -451,11 +451,11 @@ expected_votes <- brownlow_test_predictions %>%
 datatable(expected_votes, options = list(scrollX = TRUE, pageLength = 10))
 ```
 
-So, according to the model, `r expected_votes$Player[1]`'s Round `r expected_votes$Round.Number[1]` performance against `r expected_votes$Opponent.Name[1]` is considered the best game of the season so far according to `Expected.Votes`, followed by a number of notable individual performances from other stars of the competition.
+So, according to the model, `r expected_votes$Player[1]`'s Round `r expected_votes$Round.Number[1]` performance against `r expected_votes$Opponent.Name[1]` was considered the best game of the season according to `Expected.Votes`, followed by a number of notable individual performances from other stars of the competition.
 
 However, with the way the Brownlow Medal works, we can only give out a single 3 vote, a single 2 vote, and a single 1 vote each game. But by using the `Expected.Votes`, we can assign the 3, 2 and 1 based on the top three players `Expected.Votes`.
 
-Since the 2026 Brownlow Medal votes aren't awarded until after the home-and-away season, there's no `Brownlow.Votes` column to compare these against just yet - that comparison will have to wait until the count.
+We will also compare this to the official votes given out by the umpires at the end of each game (the column `Brownlow.Votes`).
 
 ```{r}
 #Assign the 3, 2 and 1 votes to the top 3 "expected" votes players of each game
@@ -466,6 +466,21 @@ round.by.round.votes <- brownlow_test_predictions %>%
   select(Game.ID, Round.Number, Player, Team.Name,
          Opponent.Name, Predicted.Votes, Expected.Votes) %>%
   arrange(Game.ID, desc(Predicted.Votes))
+
+#Get the actual assigned Brownlow votes for each game
+brownlow_votes <- brownlow_data %>% 
+  filter(Year == test_season) %>%
+  select(Game.ID, Round.Number, Player, Team.Name, Opponent.Name, Brownlow.Votes) 
+
+#Join the Predicted votes with the Actual votes
+round.by.round.votes <- full_join(round.by.round.votes,
+                                  brownlow_votes) %>% 
+                        arrange(Game.ID, desc(Predicted.Votes))
+
+#Replace NA predicted votes with a 0
+round.by.round.votes$Predicted.Votes <- replace(round.by.round.votes$Predicted.Votes, 
+                                                is.na(round.by.round.votes$Predicted.Votes), 
+                                                0)
 ```
 
 Let's display our predicted votes for each game in a nice format:
@@ -478,6 +493,30 @@ game_vote_predictions <- round.by.round.votes %>%
 #Present the table in a nice format
 datatable(game_vote_predictions, options = list(scrollX = TRUE, pageLength = 3))
 ```
+
+Using this, we can identify how well the model performs compared to the actual votes given by the umpires. 
+
+```{r}
+#Convert Predicted.Votes to a factor variable 
+round.by.round.votes$Predicted.Votes <- as.factor(round.by.round.votes$Predicted.Votes)
+
+#Present the confusion matrix
+confusion_matrix <- confusionMatrix(round.by.round.votes$Predicted.Votes, round.by.round.votes$Brownlow.Votes)
+confusion_matrix
+```
+### Statistics by Class
+
+#### Sensitivity (TP/(TP+FN)):
+* 0 votes: `r round(confusion_matrix$byClass[1, 'Sensitivity']*100,2)`%: Very high sensitivity indicating the model is excellent at identifying instances with 0 votes. This is expected as a high proportion of players are assigned 0 votes each game, which makes this pretty easy. 
+* 1 vote: `r round(confusion_matrix$byClass[2, 'Sensitivity']*100,2)`%: Low sensitivity, indicating challenges in identifying 1 vote instances.
+* 2 votes: `r round(confusion_matrix$byClass[3, 'Sensitivity']*100,2)`%: Low sensitivity, indicating challenges in identifying 2 vote instances.
+* 3 votes: `r round(confusion_matrix$byClass[4, 'Sensitivity']*100,2)`%: Moderate sensitivity, highlighting that the model is better at identifying standout 3 vote performances compared to 1 vote and 2 vote games. With 46 players in each game, finding the 3-vote player this often is the strongest result the model has had.  
+
+#### Specificity (TN/(TN+FP)):
+* 0 votes: `r round(confusion_matrix$byClass[1, 'Specificity']*100,2)`%: Indicates moderate ability to identify non-0 vote instances.
+* 1 vote: `r round(confusion_matrix$byClass[2, 'Specificity']*100,2)`%: High specificity, indicating the model rarely misclassifies other instances as 1 vote. This is expected as a high proportion of players are assigned 0 votes each game.
+* 2 votes: `r round(confusion_matrix$byClass[3, 'Specificity']*100,2)`%: High specificity, indicating the model rarely misclassifies other instances as 2 votes. This is expected as a high proportion of players are assigned 0 votes each game.
+* 3 votes: `r round(confusion_matrix$byClass[4, 'Specificity']*100,2)`%: High specificity, indicating the model rarely misclassifies other instances as 3 votes. This is expected as a high proportion of players are assigned 0 votes each game.
 
 ## <u>Season Votes</u>
 
@@ -501,7 +540,9 @@ summary_table <- game_vote_predictions %>%
 datatable(summary_table, options = list(scrollX = TRUE, pageLength = 10))
 ```
 
-This is my projected Brownlow Medal leaderboard for 2026, built purely from the model's game-by-game predicted votes. It's worth noting the leader here, `r summary_table$Player[1]`, currently sits atop the table with `r summary_table$Predicted_Votes[1]` predicted votes - but as always, a handful of close-fought games either way can shuffle the top of the count.
+The model's leader is `r summary_table$Player[1]`, on `r summary_table$Predicted_Votes[1]` predicted votes, well clear of `r summary_table$Player[2]` on `r summary_table$Predicted_Votes[2]`.
+
+We will compare these predictions to the actual vote count, removing all players who were both predicted to receive 0 votes and didn't receive an official vote, as this gives a truer sense of how accurate the model is at predicting the final vote count.
 
 ```{r}
 #Create a vote tally based on the predicted votes of the model
@@ -512,18 +553,91 @@ vote_tally <- game_vote_predictions %>%
                               1 * sum(Predicted.Votes == 1), .groups = 'drop') %>%
   arrange(desc(Predicted.Votes))
 
-#Present the table in a nice format
+#Create a vote tally based on the actual votes of the model
+actual_votes <- brownlow_data %>%
+  filter(Year == test_season) %>% 
+  group_by(Player, Team.Name) %>% 
+  summarise(Actual.Votes = 3*sum(Brownlow.Votes == 3) +
+                           2*sum(Brownlow.Votes == 2) +
+                           1*sum(Brownlow.Votes == 1), .groups = 'drop') %>% 
+  arrange(desc(Actual.Votes)) 
+
+#Join both the predicted vote tally and the actual vote tally for comparison
+vote_tally <- full_join(vote_tally, actual_votes) %>%
+              arrange(desc(Predicted.Votes), desc(Actual.Votes))
+
+#Replace NA predicted votes with a 0
+vote_tally$Predicted.Votes <- replace(vote_tally$Predicted.Votes, 
+                                      is.na(vote_tally$Predicted.Votes), 
+                                      0)
+
+#Replace NA actual votes with a 0
+vote_tally$Actual.Votes <- replace(vote_tally$Actual.Votes, 
+                                   is.na(vote_tally$Actual.Votes), 
+                                   0)
+
+vote_tally <- vote_tally %>%
+  mutate(Predicted.Rank = rank(-Predicted.Votes, ties.method = 'min'),
+         Actual.Rank = rank(-Actual.Votes, ties.method = 'min')) %>%
+  filter(Predicted.Votes + Actual.Votes != 0)
+
+#Present the table in a nice format for comparison
 datatable(vote_tally, options = list(scrollX = TRUE))
 ```
 
-Since the 2026 Brownlow Medal count is still to come, there's no MAE, RMSE or predicted-vs-actual correlation to report this time around - that comparison, along with an updated results table, will follow once the umpires' votes are officially announced, just as it has for the 2023, 2024 and 2025 models.
+This was the model's best season yet. It had Nick Daicos winning on 50 votes, and he won with 47, the most under the current voting system. Bailey Smith and Marcus Bontempelli, predicted equal third and second, finished second and third. The biggest miss was Clayton Oliver, predicted 11 votes but given 23. Zak Butters (17 predicted, 26 actual) was also underrated, while Max Holmes (19 predicted, 10 actual) was overrated.
+
+In terms of error metrics for the vote counts, the Mean Absolute Error (MAE) is `r round(mean(abs(vote_tally$Predicted.Votes - vote_tally$Actual.Votes)),3)`, and the Root Mean Square Error (RMSE) is `r round(sqrt(mean((vote_tally$Predicted.Votes - vote_tally$Actual.Votes)^2)),3)`. On average, then, a player's predicted tally was `r round(mean(abs(vote_tally$Predicted.Votes - vote_tally$Actual.Votes)),3)` votes away from their real one.
+
+```{r}
+#Plotting predicted votes against actual votes
+ggplot(vote_tally, aes(x = Predicted.Votes, y = Actual.Votes)) +
+  geom_point() +
+  geom_smooth(method = 'lm', col = 'red') +
+  ggtitle("Predicted vs Actual Votes") +
+  xlab("Predicted Votes") +
+  ylab("Actual Votes")
+```
+
+The correlation between the predicted and actual votes is `r round(cor(vote_tally$Predicted.Votes, vote_tally$Actual.Votes),3)`.
+
+## <u>Is It Better Than the Coaches?</u>
+
+Coaches votes are the strongest variable in the model, so a fair question is whether the model adds anything to them. The simplest rival gives 3-2-1 in each game to the three players with the most coaches votes, splitting ties by rating points:
+
+```{r}
+#Give 3-2-1 in each game to the three players the coaches rated highest
+coaches_baseline <- brownlow_data %>%
+  filter(Year == test_season) %>%
+  mutate(Coaches = as.numeric(as.character(Coaches.Votes)),
+         Actual = as.numeric(as.character(Brownlow.Votes))) %>%
+  group_by(Game.ID) %>%
+  mutate(Baseline = pmax(0, 4 - rank(-(Coaches + Rating.Points / 1000), ties.method = "first"))) %>%
+  ungroup()
+
+#Games where each approach found the player who was given 3 votes
+baseline_hits <- sum(coaches_baseline$Baseline == 3 & coaches_baseline$Actual == 3)
+model_hits <- sum(round.by.round.votes$Predicted.Votes == 3 & round.by.round.votes$Brownlow.Votes == 3)
+three_vote_games <- sum(coaches_baseline$Actual == 3)
+
+data.frame(Approach = c("Model", "Coaches votes only"),
+           Three.Votes.Found = c(model_hits, baseline_hits),
+           Games = three_vote_games,
+           Percentage = round(100 * c(model_hits, baseline_hits) / three_vote_games, 1))
+```
+
+The model found the 3-vote player in `r model_hits` of `r three_vote_games` games, against `r baseline_hits` for coaches votes alone. The same test over every season since 2018 is in [`analysis/`](https://github.com/CooperDenny/AFLBrownlowPredictor/tree/main/analysis), and the model is ahead in all nine.
+
+## <u>Why Was 2026 So Much Better?</u>
+
+The model didn't change, but the voting did. From 2026, [the AFL gives umpires a sheet of player statistics](https://www.afl.com.au/news/1469148/umpires-to-be-given-statistics-in-16-categories-before-casting-brownlow-medal-votes) before they decide their votes. A model built on statistics should do better when the voters can see them too.
+
+The results fit that. Between 2018 and 2025, the player with the most rating points in a game was given the 3 votes in 24% to 33% of games. In 2026 it was 41%, with no model involved. The coaches-votes approach had its best season as well. One season can't prove the cause, but most of the improvement looks like it came from the umpires rather than from me, and 2027 will show whether it lasts.
 
 # **Conclusion**
 
-In conclusion, the development of this ordinal logistic regression model for predicting Brownlow Medal votes continues to show its usefulness in providing reliable, well-reasoned predictions based on a solid dataset of player performances. By incorporating a range of offensive and defensive statistics, the model captures key aspects of player performance, allowing for a nuanced understanding of what contributes to Brownlow recognition. Key metrics like `Goals`, `Effective.Kicks` and `Effective.Handballs` are the strongest predictors of votes, while defensive contributions such as `Tackles.Outside.50` and `Intercept.Marks` also play a significant, if more modest, role.
+The model picked the 2026 Brownlow Medallist before the count, came within three votes of his record tally, and found the 3-vote player more often than in any earlier season. Key metrics like `Goals`, `Effective.Kicks` and `Effective.Handballs` remain the strongest on-field predictors, while defensive contributions such as `Tackles.Outside.50` and `Intercept.Marks` play a significant, if more modest, role. Coaches votes still matter more than any of them.
 
-Furthermore, the model's integration of Coaches' votes further enhances its predictive power, with every level from 1 to 10 coming back highly significant - players recognised by the coaches are consistently more likely to receive umpire votes too. Past recognition is a more mixed story: a player's `Brownlow.Votes.Previous.Season` is a significant predictor, but a player's `Coaches.Votes.Previous.Season` and both `Max.Brownlow.Votes.Season` and `Max.Coaches.Votes.Season` are not significant in this fitted model, suggesting recent form carries more weight than a player's career-best season.
+Across its four seasons, the model has posted a Mean Absolute Error of 2.165 in 2023, 2.008 in 2024, 2.228 in 2025 and `r round(mean(abs(vote_tally$Predicted.Votes - vote_tally$Actual.Votes)),3)` in 2026. It has picked two of the four winners, Patrick Cripps in 2024 and Nick Daicos in 2026. It had Lachie Neale third in 2023 and Matt Rowell sixth in 2025.
 
-Across its previous three applications, the model has posted a Mean Absolute Error of 2.165 in 2023, 2.008 in 2024, and 2.228 in 2025, with 3-vote accuracy in the mid-to-high 50s each year. It correctly picked Patrick Cripps as the 2024 Medallist after predicting Lachie Neale to finish third (rather than win) in 2023, and in 2025 its top pick, Nick Daicos, ultimately finished runner-up to the actual winner, Matt Rowell, whom the model had ranked only sixth. This is now the fourth time the same approach has been applied, with the training data simply growing by another season each year.
-
-Once the 2026 Brownlow Medal votes are counted, I'll come back and update this document with the game-by-game and season-wide comparisons against the official results, in keeping with prior years. Until then, this remains a forecast rather than a verdict - but it's one built on the same foundation that has, so far, proven a reasonably reliable guide to how the umpires see the game.
+The open question is how much of this year's result belongs to the model. Umpires voting with statistics in front of them are easier to predict from statistics. For 2027, the useful test is whether a model trained only on seasons with the stats sheet would weigh things differently, though one season of that data isn't enough to find out yet.
